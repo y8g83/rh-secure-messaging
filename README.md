@@ -93,19 +93,32 @@ The two sides wait for each other, so run one of them in a thread.
 
 ## What phases 6 and 7 need
 
-Check this list against the assignment brief before you start.
+These lists follow our group's task plan (16 December 2026). Check them against
+the assignment brief itself before you start. **Deadline: 1 pm, Tuesday 12
+January 2027.**
 
-### Phase 6: more tests, time and memory
+### Phase 6: more tests, time and memory (Step 3, tasks 5.6 to 5.9)
 
-Measure each of these several times and report the average, plus the computer
-and Python version used:
+To produce:
+
+- a script that measures time and peak memory, from small to large sizes
+- tables and graphs of the results
+- a short explanation: how much slower the asymmetric operations (keys and
+  signatures) are than AES, and how time grows with file size
+- the commands to repeat the measurements, added to this README
+
+Repeat each measurement and report the average, plus the computer and Python
+version used:
 
 | Measure | Use |
 |---|---|
+| Generating keys | `Ed25519PrivateKey.generate()`, `X25519PrivateKey.generate()` |
+| Signing and verifying alone | `identity.private_key.sign(data)`, `identity.cert.public_key().verify(signature, data)` |
+| Encrypting and decrypting alone | `AESGCM(key).encrypt()` and `.decrypt()`, as in `secure_channel.py` |
 | Creating and verifying a certificate | `issue_certificate()`, `verify_certificate()` |
 | Key exchange, without the network | `Initiator` and `Responder`, as in `run_handshake()` in `test_handshake.py` |
 | Key exchange through the server | `start_handshake()`, `accept_handshake()` |
-| Protecting and opening one message: 100 bytes, 10 KB, 1 MB | `channel.encrypt()`, `channel.decrypt()` |
+| Protecting and opening one whole message (encryption and signature together): 100 bytes, 10 KB, 1 MB | `channel.encrypt()`, `channel.decrypt()` |
 | Files of 1, 10, 50 and 100 MB | `send_file()`, `receive_file()` |
 | Cost of security: the same text both ways | `send_message()` from `department.py` and from `secure_channel.py` |
 | Memory while sending a file | `test_whole_file_is_never_in_memory` shows how |
@@ -119,7 +132,16 @@ and Python version used:
 - To add a test, use `ChannelCase` in `test_secure_channel.py` or `FileCase` in
   `test_file_transfer.py`. They set up certificates and a session for you.
 
-### Phase 7: the attacks
+### Phase 7: the attacks (Step 4, tasks 6.2 to 6.7)
+
+To produce:
+
+- eavesdropping, man-in-the-middle and replay, each shown working on the
+  baseline and failing on our protocol
+- evidence for each attack, before and after: logs, screenshots and captures
+- about 500 words for the report
+- one script that runs the attacks for the presentation, and a recording of it
+  in case the live version fails
 
 The attacker controls the server. Make a class based on `RelayServer` and change
 `deliver()`, which sees every message. For example, this changes messages:
@@ -135,8 +157,9 @@ Show each attack working on the baseline, then failing on our protocol:
 | Attack | Baseline | Our protocol |
 |---|---|---|
 | Eavesdropping | Save `message["text"]` | Save `message["data"]`: only ciphertext. `RecordingRelay` in `test_handshake.py` does this |
-| Changing a message | Change `text`: it is accepted | Change `data`: `MessageError` |
-| Man-in-the-middle | Not needed, there are no keys | Swap `public_key` in a `handshake` message, or use a certificate from a fake `create_ca()`: `HandshakeError` |
+| Man-in-the-middle: change a message | Change `text`: it is accepted | Change `data`: `MessageError` from the GCM tag |
+| Man-in-the-middle: swap a key | The baseline has no keys to swap | Swap `public_key` in a `handshake` message: `HandshakeError` from the signature |
+| Man-in-the-middle: fake certificate | The baseline has no certificates | Use a certificate from a fake `create_ca()`: `HandshakeError` from the certificate check |
 | Replay | Call `super().deliver(message)` twice: it arrives twice | The same: the second `receive_message()` raises `MessageError` |
 | Pretending to be a department | Any `sender` name is accepted | Without the private key: `HandshakeError` |
 
@@ -144,6 +167,7 @@ Show each attack working on the baseline, then failing on our protocol:
   and in `RejectedTests` in `test_file_transfer.py`.
 - When one side rejects a handshake or file, the other may keep waiting. Set a
   timeout, and close the socket of the side that failed.
+- For a capture, Wireshark can record the loopback interface while a demo runs.
 - Attack only your own computer, with made-up data.
 
 ## Certificates
@@ -317,8 +341,17 @@ Limits:
 | 6 | More tests, plus time and memory measurements | | To do |
 | 7 | Eavesdropping, man-in-the-middle and replay attacks | | To do |
 
-Can start now, without waiting for the code: Step 1 (security challenges),
-Step 2 (attacker model and assets) and the fun activity.
+Not code, but still needed:
+
+- **Can start now:** Step 1 (security challenges), Step 2 (attacker model and
+  assets) and the fun activity.
+- **Step 3 write-up:** the reason and a source for each choice in the table
+  below, including key sizes, plus a protocol diagram and a message format
+  diagram. The sections above have the facts.
+- **Step 5 (security analysis):** start from the "Limits" lists above.
+- **Design review:** everyone should be able to explain the design, because
+  presentation questions can go to anyone.
+- **Report and presentation:** see the task plan.
 
 ## Design
 
