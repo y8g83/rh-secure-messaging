@@ -1,0 +1,223 @@
+operation,variant,size_bytes,run,peak_bytes
+Generate key pair,Ed25519,,1,64
+Generate key pair,Ed25519,,2,64
+Generate key pair,Ed25519,,3,64
+Generate key pair,X25519,,1,64
+Generate key pair,X25519,,2,64
+Generate key pair,X25519,,3,64
+Generate key pair,RSA-3072,,1,40
+Generate key pair,RSA-3072,,2,40
+Generate key pair,RSA-3072,,3,40
+Share a secret,X25519 exchange (each side),,1,65
+Share a secret,X25519 exchange (each side),,2,65
+Share a secret,X25519 exchange (each side),,3,65
+Share a secret,RSA-3072 encrypt key (sender),,1,417
+Share a secret,RSA-3072 encrypt key (sender),,2,417
+Share a secret,RSA-3072 encrypt key (sender),,3,417
+Share a secret,RSA-3072 decrypt key (receiver),,1,65
+Share a secret,RSA-3072 decrypt key (receiver),,2,65
+Share a secret,RSA-3072 decrypt key (receiver),,3,65
+Sign,Ed25519,1024,1,97
+Sign,Ed25519,1024,2,97
+Sign,Ed25519,1024,3,97
+Sign,RSA-3072,1024,1,598
+Sign,RSA-3072,1024,2,598
+Sign,RSA-3072,1024,3,598
+Verify,Ed25519,1024,1,0
+Verify,Ed25519,1024,2,0
+Verify,Ed25519,1024,3,0
+Verify,RSA-3072,1024,1,245
+Verify,RSA-3072,1024,2,245
+Verify,RSA-3072,1024,3,245
+Encrypt,AES-256-GCM,1024,1,1073
+Encrypt,AES-256-GCM,1024,2,1073
+Encrypt,AES-256-GCM,1024,3,1073
+Decrypt,AES-256-GCM,1024,1,1057
+Decrypt,AES-256-GCM,1024,2,1057
+Decrypt,AES-256-GCM,1024,3,1057
+Sign,Ed25519,10240,1,97
+Sign,Ed25519,10240,2,97
+Sign,Ed25519,10240,3,97
+Sign,RSA-3072,10240,1,598
+Sign,RSA-3072,10240,2,598
+Sign,RSA-3072,10240,3,598
+Verify,Ed25519,10240,1,0
+Verify,Ed25519,10240,2,0
+Verify,Ed25519,10240,3,0
+Verify,RSA-3072,10240,1,245
+Verify,RSA-3072,10240,2,245
+Verify,RSA-3072,10240,3,245
+Encrypt,AES-256-GCM,10240,1,10289
+Encrypt,AES-256-GCM,10240,2,10289
+Encrypt,AES-256-GCM,10240,3,10289
+Decrypt,AES-256-GCM,10240,1,10273
+Decrypt,AES-256-GCM,10240,2,10273
+Decrypt,AES-256-GCM,10240,3,10273
+Sign,Ed25519,102400,1,97
+Sign,Ed25519,102400,2,97
+Sign,Ed25519,102400,3,97
+Sign,RSA-3072,102400,1,598
+Sign,RSA-3072,102400,2,598
+Sign,RSA-3072,102400,3,598
+Verify,Ed25519,102400,1,0
+Verify,Ed25519,102400,2,0
+Verify,Ed25519,102400,3,0
+Verify,RSA-3072,102400,1,245
+Verify,RSA-3072,102400,2,245
+Verify,RSA-3072,102400,3,245
+Encrypt,AES-256-GCM,102400,1,102449
+Encrypt,AES-256-GCM,102400,2,102449
+Encrypt,AES-256-GCM,102400,3,102449
+Decrypt,AES-256-GCM,102400,1,102433
+Decrypt,AES-256-GCM,102400,2,102433
+Decrypt,AES-256-GCM,102400,3,102433
+Sign,Ed25519,1048576,1,97
+Sign,Ed25519,1048576,2,97
+Sign,Ed25519,1048576,3,97
+Sign,RSA-3072,1048576,1,598
+Sign,RSA-3072,1048576,2,598
+Sign,RSA-3072,1048576,3,598
+Verify,Ed25519,1048576,1,0
+Verify,Ed25519,1048576,2,0
+Verify,Ed25519,1048576,3,0
+Verify,RSA-3072,1048576,1,245
+Verify,RSA-3072,1048576,2,245
+Verify,RSA-3072,1048576,3,245
+Encrypt,AES-256-GCM,1048576,1,1048625
+Encrypt,AES-256-GCM,1048576,2,1048625
+Encrypt,AES-256-GCM,1048576,3,1048625
+Decrypt,AES-256-GCM,1048576,1,1048609
+Decrypt,AES-256-GCM,1048576,2,1048609
+Decrypt,AES-256-GCM,1048576,3,1048609
+Sign,Ed25519,5242880,1,97
+Sign,Ed25519,5242880,2,97
+Sign,Ed25519,5242880,3,97
+Sign,RSA-3072,5242880,1,598
+Sign,RSA-3072,5242880,2,598
+Sign,RSA-3072,5242880,3,598
+Verify,Ed25519,5242880,1,0
+Verify,Ed25519,5242880,2,0
+Verify,Ed25519,5242880,3,0
+Verify,RSA-3072,5242880,1,245
+Verify,RSA-3072,5242880,2,245
+Verify,RSA-3072,5242880,3,245
+Encrypt,AES-256-GCM,5242880,1,5242929
+Encrypt,AES-256-GCM,5242880,2,5242929
+Encrypt,AES-256-GCM,5242880,3,5242929
+Decrypt,AES-256-GCM,5242880,1,5242913
+Decrypt,AES-256-GCM,5242880,2,5242913
+Decrypt,AES-256-GCM,5242880,3,5242913
+Sign,Ed25519,20971520,1,97
+Sign,Ed25519,20971520,2,97
+Sign,Ed25519,20971520,3,97
+Sign,RSA-3072,20971520,1,598
+Sign,RSA-3072,20971520,2,598
+Sign,RSA-3072,20971520,3,598
+Verify,Ed25519,20971520,1,0
+Verify,Ed25519,20971520,2,0
+Verify,Ed25519,20971520,3,0
+Verify,RSA-3072,20971520,1,245
+Verify,RSA-3072,20971520,2,245
+Verify,RSA-3072,20971520,3,245
+Encrypt,AES-256-GCM,20971520,1,20971569
+Encrypt,AES-256-GCM,20971520,2,20971569
+Encrypt,AES-256-GCM,20971520,3,20971569
+Decrypt,AES-256-GCM,20971520,1,20971553
+Decrypt,AES-256-GCM,20971520,2,20971553
+Decrypt,AES-256-GCM,20971520,3,20971553
+Issue certificate,Our protocol,,1,3301
+Issue certificate,Our protocol,,2,3301
+Issue certificate,Our protocol,,3,3301
+Verify certificate,Our protocol,,1,2398
+Verify certificate,Our protocol,,2,1344
+Verify certificate,Our protocol,,3,1344
+"Handshake, both sides, no network",Our protocol,,1,11877
+"Handshake, both sides, no network",Our protocol,,2,11877
+"Handshake, both sides, no network",Our protocol,,3,11877
+Protect message (sign and encrypt),Our protocol,1024,1,3128
+Protect message (sign and encrypt),Our protocol,1024,2,3128
+Protect message (sign and encrypt),Our protocol,1024,3,3128
+Open message (decrypt and verify),Our protocol,1024,1,6651
+Open message (decrypt and verify),Our protocol,1024,2,6651
+Open message (decrypt and verify),Our protocol,1024,3,6651
+Protect message (sign and encrypt),Our protocol,10240,1,21560
+Protect message (sign and encrypt),Our protocol,10240,2,21560
+Protect message (sign and encrypt),Our protocol,10240,3,21560
+Open message (decrypt and verify),Our protocol,10240,1,43515
+Open message (decrypt and verify),Our protocol,10240,2,43515
+Open message (decrypt and verify),Our protocol,10240,3,43515
+Protect message (sign and encrypt),Our protocol,102400,1,205880
+Protect message (sign and encrypt),Our protocol,102400,2,205880
+Protect message (sign and encrypt),Our protocol,102400,3,205880
+Open message (decrypt and verify),Our protocol,102400,1,412155
+Open message (decrypt and verify),Our protocol,102400,2,412155
+Open message (decrypt and verify),Our protocol,102400,3,412155
+Protect message (sign and encrypt),Our protocol,1048576,1,2098232
+Protect message (sign and encrypt),Our protocol,1048576,2,2098232
+Protect message (sign and encrypt),Our protocol,1048576,3,2098232
+Open message (decrypt and verify),Our protocol,1048576,1,4196859
+Open message (decrypt and verify),Our protocol,1048576,2,4196859
+Open message (decrypt and verify),Our protocol,1048576,3,4196859
+Handshake through the server,Our protocol,,1,20751
+Handshake through the server,Our protocol,,2,17432
+Handshake through the server,Our protocol,,3,17432
+Send message through the server,Insecure baseline,1024,1,7298
+Send message through the server,Insecure baseline,1024,2,7298
+Send message through the server,Insecure baseline,1024,3,7298
+Send message through the server,Our protocol,1024,1,12158
+Send message through the server,Our protocol,1024,2,12158
+Send message through the server,Our protocol,1024,3,12158
+Send message through the server,Insecure baseline,10240,1,44162
+Send message through the server,Insecure baseline,10240,2,44162
+Send message through the server,Insecure baseline,10240,3,44162
+Send message through the server,Our protocol,10240,1,82814
+Send message through the server,Our protocol,10240,2,113048
+Send message through the server,Our protocol,10240,3,82814
+Send message through the server,Insecure baseline,102400,1,412802
+Send message through the server,Insecure baseline,102400,2,412802
+Send message through the server,Insecure baseline,102400,3,412802
+Send message through the server,Our protocol,102400,1,789374
+Send message through the server,Our protocol,102400,2,789374
+Send message through the server,Our protocol,102400,3,789374
+Send message through the server,Insecure baseline,1048576,1,4197506
+Send message through the server,Insecure baseline,1048576,2,4197506
+Send message through the server,Insecure baseline,1048576,3,4197506
+Send message through the server,Our protocol,1048576,1,8043390
+Send message through the server,Our protocol,1048576,2,8043390
+Send message through the server,Our protocol,1048576,3,8043390
+Send file through the server,Insecure baseline,1024,1,1062557
+Send file through the server,Insecure baseline,1024,2,1062557
+Send file through the server,Insecure baseline,1024,3,1063390
+Send file through the server,Our protocol,1024,1,1062169
+Send file through the server,Our protocol,1024,2,1062169
+Send file through the server,Our protocol,1024,3,1062169
+Send file through the server,Insecure baseline,10240,1,1063680
+Send file through the server,Insecure baseline,10240,2,1063395
+Send file through the server,Insecure baseline,10240,3,1063395
+Send file through the server,Our protocol,10240,1,1071450
+Send file through the server,Our protocol,10240,2,1071450
+Send file through the server,Our protocol,10240,3,1071450
+Send file through the server,Insecure baseline,102400,1,1063400
+Send file through the server,Insecure baseline,102400,2,1063400
+Send file through the server,Insecure baseline,102400,3,1063685
+Send file through the server,Our protocol,102400,1,1163611
+Send file through the server,Our protocol,102400,2,1163611
+Send file through the server,Our protocol,102400,3,1163611
+Send file through the server,Insecure baseline,1048576,1,7004282
+Send file through the server,Insecure baseline,1048576,2,7004330
+Send file through the server,Insecure baseline,1048576,3,7004258
+Send file through the server,Our protocol,1048576,1,9115705
+Send file through the server,Our protocol,1048576,2,9115705
+Send file through the server,Our protocol,1048576,3,9115705
+Send file through the server,Insecure baseline,5242880,1,12607054
+Send file through the server,Insecure baseline,5242880,2,9810689
+Send file through the server,Insecure baseline,5242880,3,11208920
+Send file through the server,Our protocol,5242880,1,18904542
+Send file through the server,Our protocol,5242880,2,17855586
+Send file through the server,Our protocol,5242880,3,17855586
+Send file through the server,Insecure baseline,20971520,1,11208858
+Send file through the server,Insecure baseline,20971520,2,11208858
+Send file through the server,Insecure baseline,20971520,3,11209106
+Send file through the server,Our protocol,20971520,1,18906228
+Send file through the server,Our protocol,20971520,2,18906116
+Send file through the server,Our protocol,20971520,3,18906116

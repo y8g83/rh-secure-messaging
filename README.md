@@ -1,6 +1,6 @@
 # RH Secure Messaging (CSC-44108 group project)
 
-**Status: phase 5 of 7.** There are two ways for one department to send to
+**Status: phase 6 of 7.** There are two ways for one department to send to
 another through RH Application Server:
 
 - **Secure** (`secure_channel.py` and `file_transfer.py`): the departments prove
@@ -54,13 +54,22 @@ The insecure baseline also works in three terminals:
 
 ### 3. Run the tests
 
-    python -m unittest                         # everything, a few seconds
+    python -m unittest                         # everything, about 10 seconds
     python -m unittest -v test_file_transfer   # one file, with test names
 
 The last line should say `OK`. Lines from the server such as "connection
 dropped" are normal, because some tests break connections on purpose.
 
-### 4. What each file does
+### 4. Run the measurements
+
+    python benchmark.py --quick    # a short check, saved in results/quick/
+    python benchmark.py            # the full run, about a minute, saved in results/
+
+Close other programs first and do not use the computer until it finishes. The full
+run **replaces** the results in `results/`. Use `--output some_folder` to keep both,
+for example to compare computers. Do not use numbers from `--quick` in the report.
+
+### 5. What each file does
 
 | File | What it does |
 |---|---|
@@ -72,10 +81,13 @@ dropped" are normal, because some tests break connections on purpose.
 | `secure_channel.py` | Encrypts, signs and checks messages, and verifies saved ones |
 | `file_transfer.py` | Sends and receives files over the secure channel |
 | `demo*.py` | The four demos above |
+| `benchmark.py` | Measures time and memory |
+| `results/` | Measurements, tables and graphs. Start with [summary.md](results/summary.md) |
+| [PROTOCOL.md](PROTOCOL.md) | Diagrams, message format and the design choices to justify |
 | `test_*.py` | Tests for each part, including attacks |
-| `requirements.txt` | The library to install |
+| `requirements.txt` | The libraries to install |
 
-### 5. Which functions to use
+### 6. Which functions to use
 
 | To do this | Use |
 |---|---|
@@ -91,46 +103,31 @@ dropped" are normal, because some tests break connections on purpose.
 The two sides wait for each other, so run one of them in a thread.
 `demo_secure.py` and `demo_file.py` are short examples to copy.
 
-## What phases 6 and 7 need
+## What is left for phases 6 and 7
 
-These lists follow our group's task plan (16 December 2026). Check them against
-the assignment brief itself before you start. **Deadline: 1 pm, Tuesday 12
+This follows our group's task plan (16 December 2026). Check it against
+the assignment brief itself. **Deadline: 1 pm, Tuesday 12
 January 2027.**
 
-### Phase 6: more tests, time and memory (Step 3, tasks 5.6 to 5.9)
+### Phase 6: time and memory (Step 3, tasks 5.6 to 5.9)
 
-To produce:
+Done: `benchmark.py`, the results and the graphs. Every measurement was warmed up and
+timed 30 times. [results/summary.md](results/summary.md) lists the computer used, how
+each thing was measured, and what the memory tool cannot see.
 
-- a script that measures time and peak memory, from small to large sizes
-- tables and graphs of the results
-- a short explanation: how much slower the asymmetric operations (keys and
-  signatures) are than AES, and how time grows with file size
-- the commands to repeat the measurements, added to this README
+Still for the group to write:
 
-Repeat each measurement and report the average, plus the computer and Python
-version used:
+- what the numbers show: the cost of security, how much slower keys and signatures are
+  than AES, and how time grows with file size
+- the "Reason" and "Source" columns in [PROTOCOL.md](PROTOCOL.md)
 
-| Measure | Use |
-|---|---|
-| Generating keys | `Ed25519PrivateKey.generate()`, `X25519PrivateKey.generate()` |
-| Signing and verifying alone | `identity.private_key.sign(data)`, `identity.cert.public_key().verify(signature, data)` |
-| Encrypting and decrypting alone | `AESGCM(key).encrypt()` and `.decrypt()`, as in `secure_channel.py` |
-| Creating and verifying a certificate | `issue_certificate()`, `verify_certificate()` |
-| Key exchange, without the network | `Initiator` and `Responder`, as in `run_handshake()` in `test_handshake.py` |
-| Key exchange through the server | `start_handshake()`, `accept_handshake()` |
-| Protecting and opening one whole message (encryption and signature together): 100 bytes, 10 KB, 1 MB | `channel.encrypt()`, `channel.decrypt()` |
-| Files of 1, 10, 50 and 100 MB | `send_file()`, `receive_file()` |
-| Cost of security: the same text both ways | `send_message()` from `department.py` and from `secure_channel.py` |
-| Memory while sending a file | `test_whole_file_is_never_in_memory` shows how |
+Not everything favours our choices, so report both sides. RSA-3072 is faster than Ed25519
+at verifying, and at signing 1 MB or more.
 
-- Use `time.perf_counter()` for time and `tracemalloc` for memory. `tracemalloc`
-  makes code slower, so measure time and memory in separate runs. It counts
-  only Python's own memory, not memory used inside the `cryptography` library.
-- Extra tests still worth adding: several secure sessions at once, a department
-  that stops answering during a handshake or file, a certificate that expires
-  during a session, and running everything on a Mac.
-- To add a test, use `ChannelCase` in `test_secure_channel.py` or `FileCase` in
-  `test_file_transfer.py`. They set up certificates and a session for you.
+Extra tests still worth adding: several secure sessions at once, a department that stops
+answering during a handshake or file, a certificate that expires during a session, and
+running everything on a Mac. To add a test, use `ChannelCase` in `test_secure_channel.py`
+or `FileCase` in `test_file_transfer.py`. They set up certificates and a session for you.
 
 ### Phase 7: the attacks (Step 4, tasks 6.2 to 6.7)
 
@@ -338,16 +335,16 @@ Limits:
 | 3 | Key exchange | Mariam | Done |
 | 4 | Encryption, signatures and replay protection | Mariam | Done |
 | 5 | Large files | Mariam | Done |
-| 6 | More tests, plus time and memory measurements | | To do |
+| 6 | More tests, plus time and memory measurements | Mariam | Done |
 | 7 | Eavesdropping, man-in-the-middle and replay attacks | | To do |
 
 Not code, but still needed:
 
 - **Can start now:** Step 1 (security challenges), Step 2 (attacker model and
   assets) and the fun activity.
-- **Step 3 write-up:** the reason and a source for each choice in the table
-  below, including key sizes, plus a protocol diagram and a message format
-  diagram. The sections above have the facts.
+- **Step 3 write-up:** complete the "Reason" and "Source" columns in
+  [PROTOCOL.md](PROTOCOL.md), including a source for each key size. The protocol and
+  message format diagrams are there too.
 - **Step 5 (security analysis):** start from the "Limits" lists above.
 - **Design review:** everyone should be able to explain the design, because
   presentation questions can go to anyone.
@@ -355,12 +352,4 @@ Not code, but still needed:
 
 ## Design
 
-| Decision | Choice |
-|---|---|
-| Trust | RH certificate authority issues a certificate to each department |
-| Key exchange | Signed ephemeral X25519, then HKDF-SHA256 |
-| Encryption | AES-256-GCM |
-| Signatures | Ed25519 on every message |
-| Replay protection | Session ID and sequence number |
-| Files | Numbered 1 MB chunks |
-| Code | Python with the `cryptography` library |
+Every design choice is listed in [PROTOCOL.md](PROTOCOL.md).

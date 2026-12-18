@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 certs/
+results/quick/
 *.pem
 *.key
 .DS_Store

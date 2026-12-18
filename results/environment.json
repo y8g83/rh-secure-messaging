@@ -1,0 +1,15 @@
+{
+  "measured_at_utc": "2026-12-18T20:09:07+00:00",
+  "mode": "full",
+  "timed_runs": 30,
+  "warmup_calls": 3,
+  "memory_runs": 3,
+  "operating_system": "Windows-11-10.0.22631-SP0",
+  "processor": "11th Gen Intel(R) Core(TM) i9-11900H @ 2.50GHz",
+  "logical_processors": 16,
+  "memory_gb": 32.0,
+  "python": "CPython 3.12.5",
+  "cryptography": "51.0.1",
+  "openssl": "OpenSSL 4.1.1 1 Dec 2026",
+  "code_version": "9ee9a24 plus uncommitted code changes"
+}
