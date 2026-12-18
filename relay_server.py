@@ -1,6 +1,7 @@
 """RH Application Server: passes messages between departments.
 
 INSECURE BASELINE: it can read every message and checks nobody's identity.
+It also passes on key exchange messages, which contain only public values.
 """
 import socket
 import threading
@@ -41,6 +42,8 @@ class RelayServer:
                         print(f"[RH Application Server] {name} is online")
                     elif message["type"] == "message":
                         self.forward(conn, message)
+                    elif message["type"] == "handshake":
+                        self.forward_handshake(conn, message)
         except (OSError, ValueError, KeyError) as error:
             print(f"[RH Application Server] connection dropped: {error}")
         finally:
@@ -50,16 +53,27 @@ class RelayServer:
 
     def forward(self, sender, message):
         print(f"[RH Application Server] can read: {message['text']!a}")
+        send_frame(sender, {"type": "status", "ok": self.deliver(message)})
+
+    def forward_handshake(self, sender, message):
+        print(f"[RH Application Server] passing on a handshake message to {message['to']!a}")
+        # Reply only on failure. The sender is waiting for the other department's
+        # answer on this same connection, so an extra "ok" would get in the way.
+        if not self.deliver(message):
+            with self.lock:
+                send_frame(sender, {"type": "status", "ok": False})
+
+    def deliver(self, message):
+        """Pass a message on. Return False if the receiver is offline."""
         with self.lock:
             receiver = self.receivers.get(message["to"])
-            delivered = False
-            if receiver is not None:
-                try:
-                    send_frame(receiver, message)
-                    delivered = True
-                except OSError:
-                    pass
-        send_frame(sender, {"type": "status", "ok": delivered})
+            if receiver is None:
+                return False
+            try:
+                send_frame(receiver, message)
+                return True
+            except OSError:
+                return False
 
 
 if __name__ == "__main__":
