@@ -1,7 +1,8 @@
 """RH Application Server: passes messages between departments.
 
-INSECURE BASELINE: it can read every message and checks nobody's identity.
-It also passes on key exchange messages, which contain only public values.
+INSECURE BASELINE: it can read every "message" and checks nobody's identity.
+It also passes on "handshake" messages (public values only) and "secure"
+messages (encrypted, so it cannot read them).
 """
 import socket
 import threading
@@ -43,7 +44,11 @@ class RelayServer:
                     elif message["type"] == "message":
                         self.forward(conn, message)
                     elif message["type"] == "handshake":
-                        self.forward_handshake(conn, message)
+                        print(f"[RH Application Server] passing on a handshake message to {message['to']!a}")
+                        self.forward_quietly(conn, message)
+                    elif message["type"] == "secure":
+                        print(f"[RH Application Server] cannot read: {message['data'][-40:]!a}")
+                        self.forward_quietly(conn, message)
         except (OSError, ValueError, KeyError) as error:
             print(f"[RH Application Server] connection dropped: {error}")
         finally:
@@ -55,9 +60,8 @@ class RelayServer:
         print(f"[RH Application Server] can read: {message['text']!a}")
         send_frame(sender, {"type": "status", "ok": self.deliver(message)})
 
-    def forward_handshake(self, sender, message):
-        print(f"[RH Application Server] passing on a handshake message to {message['to']!a}")
-        # Reply only on failure. The sender is waiting for the other department's
+    def forward_quietly(self, sender, message):
+        # Reply only on failure. The sender may be waiting for the other department's
         # answer on this same connection, so an extra "ok" would get in the way.
         if not self.deliver(message):
             with self.lock:

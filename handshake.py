@@ -7,7 +7,7 @@
 RH Application Server passes these on. It sees only public values, so it
 cannot work out the keys. If it changes anything, a signature check fails.
 
-This file only agrees the keys. Messages are not encrypted until phase 4.
+This file only agrees the keys. secure_channel.py uses them to protect messages.
 """
 import base64
 import os
@@ -54,13 +54,22 @@ def load_identity(name, folder=CERTS_DIR):
     )
 
 
-@dataclass(frozen=True)
+@dataclass
 class Session:
     """The result. repr=False keeps the keys out of prints and logs."""
     peer_name: str
     session_id: bytes  # not secret
     send_key: bytes = field(repr=False)
     receive_key: bytes = field(repr=False)
+    peer_cert: x509.Certificate  # already verified
+    confirmed: bool  # do we know the other side finished? Only the responder does at first
+    _claimed: bool = field(default=False, repr=False)
+
+    def claim(self):
+        """Allow one use only, so the same key and nonce can never be used twice."""
+        if self._claimed:
+            raise RuntimeError("session already used: do a new handshake")
+        self._claimed = True
 
 
 # ---------- The two sides ----------
@@ -102,6 +111,7 @@ class _Side:
             self._peer_signing_key = verify_certificate(cert, self.peer_name, self.identity.ca_cert)
         except (ValueError, CertificateError) as error:
             raise HandshakeError(f"certificate rejected: {error}") from error
+        self._peer_cert = cert
         return [cert_bytes, public_key, nonce]
 
     def _sign(self, role, transcript):
@@ -145,7 +155,8 @@ class Initiator(_Side):
         self._check_signature(b"responder", transcript, _read(reply, "reply", "signature"))
         to_responder, to_initiator, session_id = self._derive(theirs[1], transcript)
         message = self._message("finish", signature=self._sign(b"initiator", transcript))
-        return message, Session(self.peer_name, session_id, to_responder, to_initiator)
+        return message, Session(self.peer_name, session_id, to_responder, to_initiator,
+                                self._peer_cert, confirmed=False)
 
 
 class Responder(_Side):
@@ -163,32 +174,33 @@ class Responder(_Side):
         self._move("waiting for finish", "done")
         self._check_signature(b"initiator", self._transcript, _read(message, "finish", "signature"))
         to_responder, to_initiator, session_id = self._derive(self._theirs[1], self._transcript)
-        return Session(self.peer_name, session_id, to_initiator, to_responder)
+        return Session(self.peer_name, session_id, to_initiator, to_responder,
+                       self._peer_cert, confirmed=True)
 
 
 # ---------- Small helpers ----------
 
-def _join(*parts):
+def join_parts(*parts):
     """Put each part's length before it, so parts cannot run into each other."""
     return b"".join(len(part).to_bytes(4, "big") + part for part in parts)
 
 
 def _transcript(initiator_name, initiator_fields, responder_name, responder_fields):
     """Everything both sides said, in a fixed order."""
-    return _join(PROTOCOL,
+    return join_parts(PROTOCOL,
                  b"initiator", initiator_name.encode(), *initiator_fields,
                  b"responder", responder_name.encode(), *responder_fields)
 
 
 def _signed_data(role, transcript):
     """The signer's role is included, so one side's signature cannot pass as the other's."""
-    return _join(b"RH handshake signature", role, transcript)
+    return join_parts(b"RH handshake signature", role, transcript)
 
 
 def _hkdf(shared, transcript, purpose, length):
     digest = hashes.Hash(hashes.SHA256())
     digest.update(transcript)
-    return HKDF(hashes.SHA256(), length, salt=digest.finalize(), info=_join(PROTOCOL, purpose)).derive(shared)
+    return HKDF(hashes.SHA256(), length, salt=digest.finalize(), info=join_parts(PROTOCOL, purpose)).derive(shared)
 
 
 def _read(message, step, name, size=None):
