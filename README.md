@@ -1,59 +1,150 @@
 # RH Secure Messaging (CSC-44108 group project)
 
-**Status: phase 4 of 7.** There are two ways to send a text message from one
-department to another through RH Application Server:
+**Status: phase 5 of 7.** There are two ways for one department to send to
+another through RH Application Server:
 
-- **Secure** (`secure_channel.py`): the departments prove who they are, agree
-  keys, then send encrypted and signed messages.
+- **Secure** (`secure_channel.py` and `file_transfer.py`): the departments prove
+  who they are, agree keys, then send encrypted and signed messages and files.
 - **Insecure on purpose** (`department.py`): no encryption or identity check.
   We keep it so Step 4 can show each attack working before we show our protocol
   stopping it.
 
 Use made-up patient data only.
 
-## Run it
+## Start here
 
-Needs Python 3.8 or newer. If `python` is not found, use `python3`.
+### 1. Set up (once)
 
-Set up once:
+You need Python 3.8 or newer from python.org (we tested with 3.12) and an
+internet connection. Open a terminal **in this folder**.
+
+Windows (PowerShell):
 
     python -m venv .venv
-    .venv\Scripts\activate              # Windows
-    source .venv/bin/activate           # Mac or Linux
+    .venv\Scripts\activate
     pip install -r requirements.txt
+    python certificates.py
 
-In each new terminal, run the activate line again. Then:
+Mac:
 
-    python demo.py              # the insecure baseline in one go
-    python certificates.py      # create the CA and department certificates (once)
-    python demo_handshake.py    # one key exchange through the server
-    python demo_secure.py       # protected messages through the server
-    python -m unittest -v       # tests
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    python certificates.py
 
-Or use three terminals (insecure baseline only):
+The last line creates your own test certificates in `certs/`. Never share or
+commit that folder: it contains private keys.
+
+In each new terminal, run the `activate` line again. If Windows says running
+scripts is disabled, skip `activate` and write `.venv\Scripts\python` instead of
+`python`, for example `.venv\Scripts\python -m pip install -r requirements.txt`.
+
+### 2. Run the demos
+
+    python demo.py              # insecure baseline: the server reads the message
+    python demo_handshake.py    # two departments agree secret keys
+    python demo_secure.py       # protected messages: the server sees only ciphertext
+    python demo_file.py         # a protected 3 MB file
+
+The insecure baseline also works in three terminals:
 
     python relay_server.py
     python department.py receive "Pharmacy"
     python department.py send "Outpatient Department" "Pharmacy" "Hello"
 
-## Files
+### 3. Run the tests
+
+    python -m unittest                         # everything, a few seconds
+    python -m unittest -v test_file_transfer   # one file, with test names
+
+The last line should say `OK`. Lines from the server such as "connection
+dropped" are normal, because some tests break connections on purpose.
+
+### 4. What each file does
 
 | File | What it does |
 |---|---|
 | `framing.py` | Sends and receives whole messages over TCP |
 | `relay_server.py` | RH Application Server: passes messages on |
-| `department.py` | A department that sends or receives |
-| `demo.py` | Runs everything at once |
+| `department.py` | Department names, connecting, and the insecure baseline |
 | `certificates.py` | Creates the CA and department certificates, and verifies them |
 | `handshake.py` | The key exchange between two departments |
-| `demo_handshake.py` | Runs one key exchange through the server |
 | `secure_channel.py` | Encrypts, signs and checks messages, and verifies saved ones |
-| `demo_secure.py` | Shows that the server sees only ciphertext |
-| `test_baseline.py` | Tests for the baseline |
-| `test_certificates.py` | Tests for the certificates |
-| `test_handshake.py` | Tests for the key exchange, including attacks |
-| `test_secure_channel.py` | Tests for protected messages, including attacks |
+| `file_transfer.py` | Sends and receives files over the secure channel |
+| `demo*.py` | The four demos above |
+| `test_*.py` | Tests for each part, including attacks |
 | `requirements.txt` | The library to install |
+
+### 5. Which functions to use
+
+| To do this | Use |
+|---|---|
+| Start a server | `RelayServer(port=0)`, then `run()` in a thread. Read `.port` |
+| Connect a department | `connect_receiver(name, port=...)`, then `sock.settimeout(10)` |
+| Load its certificate and key | `load_identity(name)` |
+| Start or answer a session | `open_channel(sock, identity, peer)` and `accept_channel(sock, identity, peer)` |
+| Send or receive a message | `send_message(sock, channel, text)` and `receive_message(sock, channel)` |
+| Send or receive a file | `send_file(sock, channel, path)` and `receive_file(sock, channel, folder)` |
+| Check saved evidence | `verify_signed_message(message, ca_cert)` |
+| Send without protection | `send_message(sender, receiver, text, port=...)` from `department.py` |
+
+The two sides wait for each other, so run one of them in a thread.
+`demo_secure.py` and `demo_file.py` are short examples to copy.
+
+## What phases 6 and 7 need
+
+Check this list against the assignment brief before you start.
+
+### Phase 6: more tests, time and memory
+
+Measure each of these several times and report the average, plus the computer
+and Python version used:
+
+| Measure | Use |
+|---|---|
+| Creating and verifying a certificate | `issue_certificate()`, `verify_certificate()` |
+| Key exchange, without the network | `Initiator` and `Responder`, as in `run_handshake()` in `test_handshake.py` |
+| Key exchange through the server | `start_handshake()`, `accept_handshake()` |
+| Protecting and opening one message: 100 bytes, 10 KB, 1 MB | `channel.encrypt()`, `channel.decrypt()` |
+| Files of 1, 10, 50 and 100 MB | `send_file()`, `receive_file()` |
+| Cost of security: the same text both ways | `send_message()` from `department.py` and from `secure_channel.py` |
+| Memory while sending a file | `test_whole_file_is_never_in_memory` shows how |
+
+- Use `time.perf_counter()` for time and `tracemalloc` for memory. `tracemalloc`
+  makes code slower, so measure time and memory in separate runs. It counts
+  only Python's own memory, not memory used inside the `cryptography` library.
+- Extra tests still worth adding: several departments talking at once, a slow or
+  silent department, a certificate that expires during a session, and running
+  everything on a Mac.
+- To add a test, use `ChannelCase` in `test_secure_channel.py` or `FileCase` in
+  `test_file_transfer.py`. They set up certificates and a session for you.
+
+### Phase 7: the attacks
+
+The attacker controls the server. Make a class based on `RelayServer` and change
+`deliver()`, which sees every message. For example, this changes messages:
+
+    class AttackerServer(RelayServer):
+        def deliver(self, message):
+            if message["type"] == "message":  # the insecure baseline
+                message = {**message, "text": "changed by the attacker"}
+            return super().deliver(message)
+
+Show each attack working on the baseline, then failing on our protocol:
+
+| Attack | Baseline | Our protocol |
+|---|---|---|
+| Eavesdropping | Save `message["text"]` | Save `message["data"]`: only ciphertext. `RecordingRelay` in `test_handshake.py` does this |
+| Changing a message | Change `text`: it is accepted | Change `data`: `MessageError` |
+| Man-in-the-middle | Not needed, there are no keys | Swap `public_key` in a `handshake` message, or use a certificate from a fake `create_ca()`: `HandshakeError` |
+| Replay | Call `super().deliver(message)` twice: it arrives twice | The same: the second `receive_message()` raises `MessageError` |
+| Pretending to be a department | Any `sender` name is accepted | Without the private key: `HandshakeError` |
+
+- Ready examples of every attack on the protocol are in the `AttackTests` classes
+  and in `RejectedTests` in `test_file_transfer.py`.
+- When one side rejects a handshake or file, the other may keep waiting. Set a
+  timeout, and close the socket of the side that failed.
+- Attack only your own computer, with made-up data.
 
 ## Certificates
 
@@ -123,7 +214,7 @@ Format, in order:
 | Part | Field | Bytes | Encrypted? |
 |---|---|---|---|
 | Header | Version (1) | 1 | No |
-| Header | Type (1 = confirmation, 2 = text) | 1 | No |
+| Header | Type (1 = confirmation, 2 = text, 3 to 5 = files) | 1 | No |
 | Header | Session ID | 16 | No |
 | Header | Sender: length, then name | 1 + name | No |
 | Header | Receiver: length, then name | 1 + name | No |
@@ -177,6 +268,43 @@ Limits:
 - One set of keys is used for a whole session, so stealing them from a running
   computer exposes every message in that session.
 
+## File transfer
+
+Each step is one protected message, as described above:
+
+| Type | Direction | Contents |
+|---|---|---|
+| 3, details | Sender to receiver | File ID, name, size, number of chunks, SHA-256 hash |
+| 4, chunk | Sender to receiver | File ID (16 bytes), chunk number (8 bytes), up to 1 MB of the file |
+| 5, received | Receiver to sender | File ID and hash, sent once the file is saved |
+
+- **Memory:** both sides read and write one chunk at a time.
+- **No partial files:** chunks go into a temporary `.incoming-….part` file. It
+  gets its real name only when every chunk has arrived and the size and hash
+  match. Otherwise it is deleted.
+- **File names:** unsafe names are rejected, not repaired. This covers folder
+  paths, Windows device names such as `NUL`, hidden characters, and names that
+  start or end with a dot or space. Existing files are never overwritten.
+- **Largest file:** 100 MB (`MAX_FILE_SIZE`), checked before any chunk is sent.
+- **Failure:** both functions raise `FileTransferError` and end the session.
+  Close the receiver's socket so the sender stops too, then start a new session.
+- **Evidence:** `receive_file()` also returns the signed details. They contain
+  the hash, so they show who sent exactly that file.
+
+Limits:
+
+- A failed transfer starts again from the beginning.
+- If only the final "received" message is lost, the sender sees an error although
+  the file was saved. Sending it again then fails with "already exists".
+- Anyone who can reach the server can send rubbish to a department and so stop a
+  transfer. They cannot change or read the file.
+- The server passes on one message at a time, so a slow receiver delays everyone.
+- Contents are not checked for viruses.
+- Received files are saved unencrypted.
+- If the computer loses power during a transfer, a `.part` file can be left.
+- The inbox must be on a normal drive (NTFS, Mac or Linux). Some USB drives
+  (FAT or exFAT) do not support the safe naming step, so saving there fails.
+
 ## What's done and what's left
 
 | Phase | Work | Owner | Status |
@@ -184,17 +312,17 @@ Limits:
 | 1 | Insecure baseline | Mariam | Done |
 | 2 | RH certificate authority and department certificates | Mariam | Done |
 | 3 | Key exchange | Mariam | Done |
-| 4 | Encryption, signatures and replay protection | | Done |
-| 5 | Large files | | To do |
+| 4 | Encryption, signatures and replay protection | Mariam | Done |
+| 5 | Large files | Mariam | Done |
 | 6 | More tests, plus time and memory measurements | | To do |
 | 7 | Eavesdropping, man-in-the-middle and replay attacks | | To do |
 
 Can start now, without waiting for the code: Step 1 (security challenges),
 Step 2 (attacker model and assets) and the fun activity.
 
-## Proposed design (to agree together before phase 5)
+## Design
 
-| Decision | Proposal |
+| Decision | Choice |
 |---|---|
 | Trust | RH certificate authority issues a certificate to each department |
 | Key exchange | Signed ephemeral X25519, then HKDF-SHA256 |

@@ -25,9 +25,10 @@ from framing import recv_frame, send_frame
 from handshake import accept_handshake, join_parts, start_handshake
 
 VERSION = 1
-CONFIRM, TEXT = 1, 2  # message types
+# Message types. The last three are used by file_transfer.py
+CONFIRM, TEXT, FILE_DETAILS, FILE_CHUNK, FILE_RECEIVED = range(1, 6)
 SIGNATURE_SIZE, TAG_SIZE = 64, 16
-MAX_PLAINTEXT = 1024 * 1024  # 1 MB
+MAX_PLAINTEXT = 1024 * 1024 + 24  # 1 MB, plus the label on a file chunk
 MAX_MESSAGES = 2 ** 32  # in each direction; after that, start a new session
 
 
@@ -149,11 +150,21 @@ class SecureChannel:
         self.identity = identity
         self.session = session
         self.confirmed = session.confirmed  # do we know the other side has the keys?
+        self.closed = False
         self._send_sequence = 0
         self._receive_sequence = 0
         self._lock = threading.Lock()
 
+    def close(self):
+        """End the session. Nothing more can be sent or received with it."""
+        self.closed = True
+
+    def _check_open(self):
+        if self.closed:
+            raise MessageError("this session has ended: start a new one")
+
     def encrypt(self, plaintext, kind=TEXT):
+        self._check_open()
         if len(plaintext) > MAX_PLAINTEXT:
             raise ValueError("message is too large")
         with self._lock:
@@ -168,6 +179,7 @@ class SecureChannel:
 
     def decrypt(self, data):
         """Return a SignedMessage, or raise MessageError and change nothing."""
+        self._check_open()
         with self._lock:
             header, length = read_header(data)
             self._check_header(header)
@@ -188,7 +200,7 @@ class SecureChannel:
     def _check_header(self, header):
         if header.version != VERSION:
             raise MessageError("unknown version")
-        if header.kind not in (CONFIRM, TEXT):
+        if not CONFIRM <= header.kind <= FILE_RECEIVED:
             raise MessageError("unknown message type")
         if header.session_id != self.session.session_id:
             raise MessageError("wrong session")
@@ -217,13 +229,18 @@ def accept_channel(sock, identity, peer_name):
 
 
 def send_message(sock, channel, text, kind=TEXT):
-    data = channel.encrypt(text.encode("utf-8"), kind)
+    send_data(sock, channel, text.encode("utf-8"), kind)
+
+
+def send_data(sock, channel, plaintext, kind):
+    data = channel.encrypt(plaintext, kind)
     # "to" only tells the server where to send it. The receiver trusts the header instead.
     send_frame(sock, {"type": "secure", "to": channel.session.peer_name,
                       "data": base64.b64encode(data).decode()})
 
 
 def receive_message(sock, channel):
+    """Return the next SignedMessage. Its type is in .header.kind."""
     frame = recv_frame(sock)
     if frame is None:
         raise ConnectionError("the connection closed")
