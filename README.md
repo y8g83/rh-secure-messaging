@@ -113,9 +113,9 @@ and Python version used:
 - Use `time.perf_counter()` for time and `tracemalloc` for memory. `tracemalloc`
   makes code slower, so measure time and memory in separate runs. It counts
   only Python's own memory, not memory used inside the `cryptography` library.
-- Extra tests still worth adding: several departments talking at once, a slow or
-  silent department, a certificate that expires during a session, and running
-  everything on a Mac.
+- Extra tests still worth adding: several secure sessions at once, a department
+  that stops answering during a handshake or file, a certificate that expires
+  during a session, and running everything on a Mac.
 - To add a test, use `ChannelCase` in `test_secure_channel.py` or `FileCase` in
   `test_file_transfer.py`. They set up certificates and a session for you.
 
@@ -298,7 +298,7 @@ Limits:
   the file was saved. Sending it again then fails with "already exists".
 - Anyone who can reach the server can send rubbish to a department and so stop a
   transfer. They cannot change or read the file.
-- The server passes on one message at a time, so a slow receiver delays everyone.
+- A slow receiver delays everyone sending to it, but not other departments.
 - Contents are not checked for viruses.
 - Received files are saved unencrypted.
 - If the computer loses power during a transfer, a `.part` file can be left.
