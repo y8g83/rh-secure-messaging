@@ -1,6 +1,6 @@
 # RH Secure Messaging (CSC-44108 group project)
 
-**Status: phase 6 of 7.** There are two ways for one department to send to
+**Status: all 7 phases of code done.** There are two ways for one department to send to
 another through RH Application Server:
 
 - **Secure** (`secure_channel.py` and `file_transfer.py`): the departments prove
@@ -45,6 +45,7 @@ scripts is disabled, skip `activate` and write `.venv\Scripts\python` instead of
     python demo_handshake.py    # two departments agree secret keys
     python demo_secure.py       # protected messages: the server sees only ciphertext
     python demo_file.py         # a protected 3 MB file
+    python attack_demo.py       # every attack, on the baseline and on our protocol
 
 The insecure baseline also works in three terminals:
 
@@ -54,7 +55,7 @@ The insecure baseline also works in three terminals:
 
 ### 3. Run the tests
 
-    python -m unittest                         # everything, about 10 seconds
+    python -m unittest                         # everything, about 15 seconds
     python -m unittest -v test_file_transfer   # one file, with test names
 
 The last line should say `OK`. Lines from the server such as "connection
@@ -81,8 +82,9 @@ for example to compare computers. Do not use numbers from `--quick` in the repor
 | `secure_channel.py` | Encrypts, signs and checks messages, and verifies saved ones |
 | `file_transfer.py` | Sends and receives files over the secure channel |
 | `demo*.py` | The four demos above |
+| `attack_demo.py` | Attacks the baseline and our protocol, and saves the evidence |
 | `benchmark.py` | Measures time and memory |
-| `results/` | Measurements, tables and graphs. Start with [summary.md](results/summary.md) |
+| `results/` | Measurements, graphs and attack evidence. Start with [summary.md](results/summary.md) and [attacks/evidence.md](results/attacks/evidence.md) |
 | [PROTOCOL.md](PROTOCOL.md) | Diagrams, message format and the design choices to justify |
 | `test_*.py` | Tests for each part, including attacks |
 | `requirements.txt` | The libraries to install |
@@ -103,7 +105,7 @@ for example to compare computers. Do not use numbers from `--quick` in the repor
 The two sides wait for each other, so run one of them in a thread.
 `demo_secure.py` and `demo_file.py` are short examples to copy.
 
-## What is left for phases 6 and 7
+## What is left for the report
 
 This follows our group's task plan (16 December 2026). Check it against
 the assignment brief itself. **Deadline: 1 pm, Tuesday 12
@@ -131,41 +133,36 @@ or `FileCase` in `test_file_transfer.py`. They set up certificates and a session
 
 ### Phase 7: the attacks (Step 4, tasks 6.2 to 6.7)
 
-To produce:
+Done: `attack_demo.py` and its tests. The attacker controls RH Application Server, so
+it can read, change, drop, repeat and invent messages. Every attack works on the
+baseline and fails on our protocol. Each run saves
+[results/attacks/evidence.md](results/attacks/evidence.md) and `attack_log.jsonl`.
 
-- eavesdropping, man-in-the-middle and replay, each shown working on the
-  baseline and failing on our protocol
-- evidence for each attack, before and after: logs, screenshots and captures
-- about 500 words for the report
-- one script that runs the attacks for the presentation, and a recording of it
-  in case the live version fails
-
-The attacker controls the server. Make a class based on `RelayServer` and change
-`deliver()`, which sees every message. For example, this changes messages:
-
-    class AttackerServer(RelayServer):
-        def deliver(self, message):
-            if message["type"] == "message":  # the insecure baseline
-                message = {**message, "text": "changed by the attacker"}
-            return super().deliver(message)
-
-Show each attack working on the baseline, then failing on our protocol:
+    python attack_demo.py --pause                # for the presentation: Enter between attacks
+    python attack_demo.py --attack replay        # one attack
+    python attack_demo.py --show-server          # also show what the server prints
 
 | Attack | Baseline | Our protocol |
 |---|---|---|
-| Eavesdropping | Save `message["text"]` | Save `message["data"]`: only ciphertext. `RecordingRelay` in `test_handshake.py` does this |
-| Man-in-the-middle: change a message | Change `text`: it is accepted | Change `data`: `MessageError` from the GCM tag |
-| Man-in-the-middle: swap a key | The baseline has no keys to swap | Swap `public_key` in a `handshake` message: `HandshakeError` from the signature |
-| Man-in-the-middle: fake certificate | The baseline has no certificates | Use a certificate from a fake `create_ca()`: `HandshakeError` from the certificate check |
-| Replay | Call `super().deliver(message)` twice: it arrives twice | The same: the second `receive_message()` raises `MessageError` |
-| Pretending to be a department | Any `sender` name is accepted | Without the private key: `HandshakeError` |
+| Eavesdropping | The server reads the message | The server sees only ciphertext |
+| Man-in-the-middle: change a message | "500 mg" becomes "5000 mg" and is accepted | Rejected: bad GCM tag |
+| Man-in-the-middle: swap a key | No keys to swap | Rejected: bad handshake signature |
+| Man-in-the-middle: fake certificate | No certificates | Rejected: not signed by the RH CA |
+| Pretending to be a department | Accepted as from Pharmacy | Rejected: bad signature, because the attacker lacks the private key |
+| Replay | Accepted twice | Rejected: wrong sequence number, or wrong session |
 
-- Ready examples of every attack on the protocol are in the `AttackTests` classes
-  and in `RejectedTests` in `test_file_transfer.py`.
-- When one side rejects a handshake or file, the other may keep waiting. Set a
-  timeout, and close the socket of the side that failed.
-- For a capture, Wireshark can record the loopback interface while a demo runs.
-- Attack only your own computer, with made-up data.
+When a test removed the handshake signature check, the fake Pharmacy was still stopped,
+by the signature on each message: two layers of protection.
+
+Still for the group to do:
+
+- screenshots of `python attack_demo.py --pause --show-server`, before and after
+- a Wireshark capture of the loopback interface during `python demo.py` (readable) and
+  `python demo_secure.py` (only ciphertext)
+- a screen recording of the demo, in case the live version fails
+- about 500 words for the report
+
+Attack only your own computer, with made-up data.
 
 ## Certificates
 
@@ -336,7 +333,7 @@ Limits:
 | 4 | Encryption, signatures and replay protection | Mariam | Done |
 | 5 | Large files | Mariam | Done |
 | 6 | More tests, plus time and memory measurements | Mariam | Done |
-| 7 | Eavesdropping, man-in-the-middle and replay attacks | | To do |
+| 7 | Eavesdropping, man-in-the-middle and replay attacks | | Done |
 
 Not code, but still needed:
 
